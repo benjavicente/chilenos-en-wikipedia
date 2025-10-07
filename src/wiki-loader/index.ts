@@ -1,62 +1,82 @@
+import { defineCollection } from "astro:content";
 import type { LoaderContext } from "astro/loaders";
 import { fetchIdsPage, fetchDetailsForQids } from "./queries";
+import { personSchema } from "./schema";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function wikidataLoader() {
+export function wikidataCollection() {
   const pageSize = 100;
-  const maxPages = 100;
-  const mode: "birthplace" | "citizenship" = "birthplace";
-  const delayMs = 1000;
+  const maxEntries = 200;
+  const mode: "birthplace" | "citizenship" = "citizenship";
+  const delayMs = 500;
 
-  return {
-    name: "wikidata-people",
-    load: async ({ meta, store, parseData }: LoaderContext) => {
-      const saved = meta.get("lastMaxModified");
+  return defineCollection({
+    schema: personSchema,
+    loader: {
+      name: "wikidata-people",
+      load: async ({ meta, store, parseData, logger }: LoaderContext) => {
+        const sinceModified = meta.get("lastMaxModified");
+        const prevCount = store.entries().length;
+        let count = prevCount;
 
-      const sinceModified = process.env.WIKIDATA_SINCE || saved || null;
-      let offset = 0;
-      let page = 0;
-      let lastMaxModified = sinceModified || null;
-      while (page < maxPages) {
-        page++;
+        logger.info(`Loaded: ${count}, last update: ${sinceModified}`);
 
-        const ids = await fetchIdsPage({
-          pageSize,
-          offset,
-          mode,
-          sinceModified,
-        });
+        let offset = 0;
+        let page = 0;
 
-        if (!ids || ids.length === 0) break;
-        for (const it of ids) {
-          if (
-            it.modified &&
-            (!lastMaxModified || it.modified > lastMaxModified)
-          ) {
-            lastMaxModified = it.modified;
+        let lastMaxModified = sinceModified || null;
+
+        while (count < maxEntries) {
+          page++;
+
+          const ids = await fetchIdsPage({
+            pageSize,
+            offset,
+            mode,
+            sinceModified,
+          });
+
+          if (!ids || ids.length === 0) break;
+          for (const it of ids) {
+            if (
+              it.modified &&
+              (!lastMaxModified || it.modified > lastMaxModified)
+            ) {
+              lastMaxModified = it.modified;
+            }
           }
+
+          await sleep(delayMs);
+          const rawPersons = await fetchDetailsForQids(ids.map((i) => i.qid));
+
+          const persons = await Promise.allSettled(
+            rawPersons.map((data) => parseData({ id: data.wdId, data })),
+          ).then((results) =>
+            results
+              .filter((result) => result.status === "fulfilled")
+              .map((result) => result.value),
+          );
+
+          for (const p of persons) {
+            store.set({ id: p.wdId, data: p });
+          }
+
+          offset += pageSize;
+
+          if (lastMaxModified) {
+            meta.set("lastMaxModified", lastMaxModified);
+          }
+
+          count += ids.length;
+          logger.info(
+            `Processed ${ids.length} up to ${lastMaxModified} last modified (${count} total)`,
+          );
+
+          if (ids.length < pageSize) break;
+          await sleep(delayMs);
         }
-
-        await sleep(delayMs);
-        const rawPersons = await fetchDetailsForQids(ids.map((i) => i.qid));
-
-        const persons = await Promise.all(
-          rawPersons.map((data) => parseData({ id: data.wdId, data })),
-        );
-
-        for (const p of persons) {
-          store.set({ id: p.wdId, data: p });
-        }
-
-        offset += pageSize;
-        if (ids.length < pageSize) break;
-        await sleep(delayMs);
-      }
-
-      if (lastMaxModified) {
-        meta.set("lastMaxModified", lastMaxModified);
-      }
+      },
     },
-  };
+  });
 }

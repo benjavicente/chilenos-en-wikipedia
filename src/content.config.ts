@@ -1,14 +1,5 @@
-import { defineCollection, z } from 'astro:content';
+import { wikidataCollection } from "./wiki-loader";
 
-export const persons = defineCollection({
-  loader: {
-    name: "persons",
-    load: async () => {
-      
-      
-    },
-    schema: z.object({
-      
-    })
-  }
-})
+export const collections = {
+  persons: wikidataCollection(),
+};

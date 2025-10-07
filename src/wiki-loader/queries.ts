@@ -1,4 +1,6 @@
-import { createHash } from "crypto";
+// src/lib/queries.ts
+// ÚNICO CAMBIO IMPORTANTE: usar exclusivamente ?wdId (Q-id)
+// No existen fallbacks ni generación de ids. Filas sin wdId válido son descartadas.
 
 export const SPARQL_ENDPOINT = "https://query.wikidata.org/sparql";
 export const DEFAULT_HEADERS = {
@@ -98,7 +100,6 @@ export async function fetchIdsPage({
 export function buildDetailsQuery(personQids: string[] = []): string {
   if (!Array.isArray(personQids) || personQids.length === 0)
     throw new Error("personQids array required");
-
   const values = personQids.map((q) => `wd:${q}`).join(" ");
   return `
 PREFIX wd:       <http://www.wikidata.org/entity/>
@@ -107,8 +108,8 @@ PREFIX schema:   <http://schema.org/>
 PREFIX wikibase: <http://wikiba.se/ontology#>
 
 SELECT
-  ?person
   (SAMPLE(STRAFTER(STR(?person), "entity/")) AS ?wdId)
+  (SAMPLE(?personLabel) AS ?name)
   (SAMPLE(?image) AS ?image)
   (SAMPLE(?genderLabel) AS ?gender)
   (SAMPLE(?birthPlaceLabel) AS ?birthPlace)
@@ -137,8 +138,11 @@ WHERE {
   OPTIONAL { ?person wdt:P39 ?positionHeld. }
   ?person schema:dateModified ?modified.
 
+  FILTER(REGEX(STR(?person), "entity/Q[0-9]+$"))
+
   SERVICE wikibase:label {
     bd:serviceParam wikibase:language "es".
+    ?person rdfs:label ?personLabel.        # <-- pedimos label del sujeto como ?personLabel
     ?gender rdfs:label ?genderLabel.
     ?birthPlace rdfs:label ?birthPlaceLabel.
     ?deathPlace rdfs:label ?deathPlaceLabel.
@@ -152,16 +156,15 @@ GROUP BY ?person
 }
 
 export function parseDetailsBindings(bindings: any[] = []) {
-  return bindings.map((b) => {
+  const rows: any[] = [];
+  for (const b of bindings) {
     const get = (k: string) => (b[k] ? b[k].value : null);
-
-    // Cambio: no lanzar error si ?wdId no viene. En su lugar, retornamos el objeto
-    // y dejamos que getStableId haga el fallback determinista.
     const wdId = get("wdId") as string | null;
+    if (!wdId || typeof wdId !== "string" || !/^Q[0-9]+$/.test(wdId)) continue;
 
-    return {
+    rows.push({
       wdId,
-      person: get("person"),
+      name: get("name"),
       image: get("image"),
       gender: get("gender"),
       birthPlace: get("birthPlace"),
@@ -174,8 +177,9 @@ export function parseDetailsBindings(bindings: any[] = []) {
       education: get("education"),
       positionsHeld: get("positionsHeld"),
       lastModified: get("lastModified"),
-    };
-  });
+    });
+  }
+  return rows;
 }
 
 export async function fetchDetailsForQids(personQids: string[] = []) {
@@ -184,41 +188,4 @@ export async function fetchDetailsForQids(personQids: string[] = []) {
   const res = await runSparql(q);
   const bindings = res.results?.bindings || [];
   return parseDetailsBindings(bindings);
-}
-
-/*
-  Nueva utilidad exportada:
-  - getStableId(raw): devuelve un id determinista y único por persona, con orden de preferencia:
-    1) raw.wdId (si existe)
-    2) último segmento de raw.person (URI)
-    3) generación determinista: gen-<sha256[:12]>
-  Esta función asegura que **siempre** obtengas un id (100%).
-*/
-export function getStableId(raw: any): string {
-  const wd = raw?.wdId;
-  if (wd && typeof wd === "string" && wd.trim() !== "") return wd;
-
-  const personUri = raw?.person;
-  if (personUri && typeof personUri === "string") {
-    const seg = personUri.split("/").pop();
-    if (seg && seg.trim() !== "") return seg;
-  }
-
-  // canonical fields to fingerprint - keep stable order
-  const canonical = [
-    raw?.person ?? "",
-    raw?.image ?? "",
-    raw?.birthPlace ?? "",
-    raw?.birthPlaceCoordinates ?? "",
-    raw?.dateOfBirth ?? "",
-    raw?.dateOfDeath ?? "",
-    raw?.occupations ?? "",
-    raw?.education ?? "",
-    raw?.positionsHeld ?? "",
-    raw?.gender ?? "",
-  ];
-  const s = JSON.stringify(canonical);
-  const hex = createHash("sha256").update(s).digest("hex");
-  // truncated but still large enough; prefix to avoid collision with real QIDs
-  return `gen-${hex.slice(0, 12)}`;
 }
