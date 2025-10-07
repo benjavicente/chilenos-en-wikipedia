@@ -1,7 +1,14 @@
 ---
-import { getCollection, getEntry } from "astro:content";
+import { Image } from "astro:assets";
 
-const allPersons = await getCollection("persons");
+import "../styles.css";
+import { getCollection, getEntry } from "astro:content";
+import { shuffle } from "../utils/random";
+
+const allPersonsCollection = await getCollection("persons");
+const allPersons = shuffle(
+    allPersonsCollection.map((entry) => entry.data),
+).slice(0, 1000);
 ---
 
 <html lang="es">
@@ -10,15 +17,39 @@ const allPersons = await getCollection("persons");
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <meta name="viewport" content="width=device-width" />
         <meta name="generator" content={Astro.generator} />
-        <title>Chilenos en WikiData</title>
+        <title>Chilenos en Wikipedia</title>
     </head>
-    <body>
-        <h1>Chilenos en WikiData</h1>
-        <ul>
+    <body class="[--w:--spacing(20)] [--h:--spacing(22)] bg-stone-100">
+        <h1>Chilenos en Wikipedia</h1>
+        <ul
+            class="grid justify-items-center gap-2 p-4 grid-cols-[repeat(auto-fill,minmax(var(--w),var(--w)))] justify-center"
+        >
             {
                 allPersons.map((person) => (
-                    <li>
-                        {person.data.name} {person.data.image}
+                    <li class="border w-[var(--w)] border-s-stone-900 bg-white relative">
+                        <Image
+                            src={person.image}
+                            alt={person.name}
+                            width={80}
+                            height={90}
+                            class="w-[var(--w)] h-[var(--h)]"
+                            quality="low"
+                            fit="cover"
+                            format="webp"
+                            layout="constrained"
+                            position="top"
+                        />
+                        <div class="p-1 h-[3lh] w-full">
+                            <a href={person.wikiUrl}>
+                                <div class="block leading-tight overflow-ellipsis max-h-[3lh] line-clamp-3 w-full">
+                                    {person.name}
+                                </div>
+                                <div
+                                    aria-hidden="true"
+                                    class="absolute inset-0"
+                                />
+                            </a>
+                        </div>
                     </li>
                 ))
             }

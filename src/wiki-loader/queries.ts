@@ -122,6 +122,7 @@ SELECT
   (GROUP_CONCAT(DISTINCT ?educationLabel; separator="; ") AS ?education)
   (GROUP_CONCAT(DISTINCT ?positionHeldLabel; separator="; ") AS ?positionsHeld)
   (SAMPLE(?modified) AS ?lastModified)
+  (SAMPLE(STR(?esArticle)) AS ?esArticle)
 WHERE {
   VALUES ?person { ${values} }
 
@@ -138,11 +139,17 @@ WHERE {
   OPTIONAL { ?person wdt:P39 ?positionHeld. }
   ?person schema:dateModified ?modified.
 
+  OPTIONAL {
+    ?esArticle schema:about ?person;
+               schema:inLanguage "es";
+               schema:isPartOf <https://es.wikipedia.org/> .
+  }
+
   FILTER(REGEX(STR(?person), "entity/Q[0-9]+$"))
 
   SERVICE wikibase:label {
     bd:serviceParam wikibase:language "es".
-    ?person rdfs:label ?personLabel.        # <-- pedimos label del sujeto como ?personLabel
+    ?person rdfs:label ?personLabel.
     ?gender rdfs:label ?genderLabel.
     ?birthPlace rdfs:label ?birthPlaceLabel.
     ?deathPlace rdfs:label ?deathPlaceLabel.
@@ -162,8 +169,13 @@ export function parseDetailsBindings(bindings: any[] = []) {
     const wdId = get("wdId") as string | null;
     if (!wdId || typeof wdId !== "string" || !/^Q[0-9]+$/.test(wdId)) continue;
 
+    const esArticle = get("esArticle") as string | null;
+    const wikiUrl =
+      esArticle && typeof esArticle === "string" ? esArticle : null;
+
     rows.push({
       wdId,
+      wikiUrl,
       name: get("name"),
       image: get("image"),
       gender: get("gender"),

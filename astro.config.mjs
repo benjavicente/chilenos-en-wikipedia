@@ -1,5 +1,13 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { defineConfig } from "astro/config";
+import tailwindcss from "@tailwindcss/vite";
 
-// https://astro.build/config
-export default defineConfig({});
+export default defineConfig({
+  image: {
+    domains: ["commons.wikimedia.org"],
+  },
+  vite: {
+    // @ts-expect-error it seems that vite wasn't resolved correctly
+    plugins: [tailwindcss()],
+  },
+});
