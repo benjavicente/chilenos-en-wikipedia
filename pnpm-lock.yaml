@@ -9,7 +9,7 @@ overrides:
 
 patchedDependencies:
   astro:
-    hash: 07723a786e602b2c3efa22c6f8902e1cb58fc5733cdd8e65aff13229e5c6e4a9
+    hash: aa3df04f6bb7d9fd1bfa77c12d2f5a74d1be3f102b39f232d3a10101bb0d2660
     path: patches/astro.patch
 
 importers:
@@ -27,7 +27,7 @@ importers:
         version: 5.90.3(solid-js@1.9.9)
       astro:
         specifier: ^5.14.1
-        version: 5.14.1(patch_hash=07723a786e602b2c3efa22c6f8902e1cb58fc5733cdd8e65aff13229e5c6e4a9)(@types/node@24.7.0)(jiti@2.6.1)(rollup@4.52.4)(typescript@5.9.3)
+        version: 5.14.1(patch_hash=aa3df04f6bb7d9fd1bfa77c12d2f5a74d1be3f102b39f232d3a10101bb0d2660)(@types/node@24.7.0)(jiti@2.6.1)(rollup@4.52.4)(typescript@5.9.3)
       sharp:
         specifier: ^0.34.4
         version: 0.34.4
@@ -2859,7 +2859,7 @@ snapshots:
 
   array-iterate@2.0.1: {}
 
-  astro@5.14.1(patch_hash=07723a786e602b2c3efa22c6f8902e1cb58fc5733cdd8e65aff13229e5c6e4a9)(@types/node@24.7.0)(jiti@2.6.1)(rollup@4.52.4)(typescript@5.9.3):
+  astro@5.14.1(patch_hash=aa3df04f6bb7d9fd1bfa77c12d2f5a74d1be3f102b39f232d3a10101bb0d2660)(@types/node@24.7.0)(jiti@2.6.1)(rollup@4.52.4)(typescript@5.9.3):
     dependencies:
       '@astrojs/compiler': 2.13.0
       '@astrojs/internal-helpers': 0.7.3

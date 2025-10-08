@@ -2,12 +2,11 @@ import { defineCollection } from "astro:content";
 import type { LoaderContext } from "astro/loaders";
 import { fetchIdsPage, fetchDetailsForQids } from "./queries";
 import { personSchema, type Person } from "./schema";
-import { AMOUNT } from "../constants";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function wikidataCollection() {
-  const maxEntries = AMOUNT;
+  const maxEntries = 3500;
   const pageSize = 100;
   const mode: "birthplace" | "citizenship" = "citizenship";
   const delayMs = 500;

@@ -13,14 +13,14 @@ index 6d07eb35afe8513dc369e4b7986ab2173622d4e0..583231bb8b732ad313f079a5394e08af
 +    if (current.length >= 5) {
 +      await Promise.race(current).catch(() => {});
 +    }
-+    const self = new Promise((resolve, reject) => {
-+      current.push(self);
++    const selfP = new Promise((resolve, reject) => {
++      current.push(selfP);
 +      const delay = new Promise((resolve) => setTimeout(resolve, 100));
 +      delay.then(() => fn()).then(() => {
-+        current.splice(current.indexOf(self), 1);
++        current.splice(current.indexOf(selfP), 1);
 +      }).then(resolve, reject);
 +    });
-+    await self;
++    await selfP;
 +  }
 +}
 +const loadRemoteImage = asyncThrottle(async (src) => {

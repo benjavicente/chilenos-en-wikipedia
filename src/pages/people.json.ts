@@ -2,21 +2,30 @@ import { getCollection } from "astro:content";
 import { getImage } from "astro:assets";
 import { shuffle } from "../utils/random";
 import type { APIRoute } from "astro";
-import { AMOUNT } from "../constants";
 
 const imgCache = new Map<string, ReturnType<typeof getImage>>();
 
-export type PersonAPI = Awaited<ReturnType<typeof getPersonData>>;
+type PersonAPI = Awaited<ReturnType<typeof getPersonData>>;
 
 export async function getPersonData() {
   const allPersonsCollection = await getCollection("persons");
   const allPersons = shuffle(allPersonsCollection.map((e) => e.data));
 
-  const max = Math.min(allPersons.length, AMOUNT);
+  const max = Math.min(allPersons.length, 2520);
   const people = [];
 
   for (let i = 0; i < allPersons.length && i < max; i++) {
     const { image, ...person } = allPersons[i];
+
+    if (
+      !image.endsWith(".png") &&
+      !image.endsWith(".jpg") &&
+      !image.endsWith(".jpeg") &&
+      !image.endsWith(".webp")
+    ) {
+      continue;
+    }
+
     let img = imgCache.get(image);
     if (!img) {
       img = getImage({
