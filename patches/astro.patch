@@ -1,0 +1,38 @@
+diff --git a/dist/assets/build/remote.js b/dist/assets/build/remote.js
+index 6d07eb35afe8513dc369e4b7986ab2173622d4e0..583231bb8b732ad313f079a5394e08af368e1a67 100644
+--- a/dist/assets/build/remote.js
++++ b/dist/assets/build/remote.js
+@@ -1,5 +1,23 @@
+ import CachePolicy from "http-cache-semantics";
+-async function loadRemoteImage(src) {
++/** @type {Promise[]} */
++let current = [];
++/** @argument {Promise} fn */
++function asyncThrottle(fn) {
++  return async () => {
++    if (current.length >= 5) {
++      await Promise.race(current).catch(() => {});
++    }
++    const self = new Promise((resolve, reject) => {
++      current.push(self);
++      const delay = new Promise((resolve) => setTimeout(resolve, 100));
++      delay.then(() => fn()).then(() => {
++        current.splice(current.indexOf(self), 1);
++      }).then(resolve, reject);
++    });
++    await self;
++  }
++}
++const loadRemoteImage = asyncThrottle(async (src) => {
+   const req = new Request(src);
+   const res = await fetch(req);
+   if (!res.ok) {
+@@ -15,7 +33,7 @@ async function loadRemoteImage(src) {
+     etag: res.headers.get("Etag") ?? void 0,
+     lastModified: res.headers.get("Last-Modified") ?? void 0
+   };
+-}
++})
+ async function revalidateRemoteImage(src, revalidationData) {
+   const headers = {
+     ...revalidationData.etag && { "If-None-Match": revalidationData.etag },

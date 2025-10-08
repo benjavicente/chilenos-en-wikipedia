@@ -1,7 +1,3 @@
-// src/lib/queries.ts
-// ÚNICO CAMBIO IMPORTANTE: usar exclusivamente ?wdId (Q-id)
-// No existen fallbacks ni generación de ids. Filas sin wdId válido son descartadas.
-
 export const SPARQL_ENDPOINT = "https://query.wikidata.org/sparql";
 export const DEFAULT_HEADERS = {
   Accept: "application/sparql-results+json",
